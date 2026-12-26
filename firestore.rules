@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'updatedAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSnapshot(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'avgRiskScore',
+          'criticalCount',
+          'activeHazardCount',
+          'monsoonSim',
+          'peakSim',
+          'notes',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'avgRiskScore',
+          'criticalCount',
+          'activeHazardCount',
+          'monsoonSim',
+          'peakSim',
+          'notes',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.ownerId == request.auth.uid
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && data.avgRiskScore is int
+        && data.avgRiskScore >= 0
+        && data.avgRiskScore <= 100
+        && data.criticalCount is int
+        && data.criticalCount >= 0
+        && data.criticalCount <= 1000
+        && data.activeHazardCount is int
+        && data.activeHazardCount >= 0
+        && data.activeHazardCount <= 1000
+        && data.monsoonSim is bool
+        && data.peakSim is bool
+        && data.notes is string
+        && data.notes.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUser(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUser(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /snapshots/{snapshotId} {
+      allow get: if isSignedIn() && isValidId(snapshotId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(snapshotId)
+        && isValidSnapshot(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(snapshotId)
+        && existing().ownerId == request.auth.uid
+        && isValidSnapshot(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'notes']);
+      allow delete: if isVerifiedUser()
+        && isValidId(snapshotId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

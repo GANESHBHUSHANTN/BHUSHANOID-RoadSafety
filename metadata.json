@@ -1,0 +1,6 @@
+{
+  "name": "BHUSHANOID",
+  "description": "AI-powered Road Hazard and Blackspot Risk-Intelligence Command Center tailored for Indian arterial corridors.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

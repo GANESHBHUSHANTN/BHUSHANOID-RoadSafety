@@ -1,0 +1,92 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Private operator profile scoped strictly to the authenticated Firebase UID (no public PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "updatedAt"]
+    },
+    "CorridorSnapshot": {
+      "title": "Corridor Risk Snapshot",
+      "description": "Saved Bengaluru ORR corridor simulation KPI snapshot belonging to an authenticated operator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "avgRiskScore": {
+          "type": "integer",
+          "description": "Average risk score 0-100"
+        },
+        "criticalCount": {
+          "type": "integer",
+          "description": "Number of critical blackspots"
+        },
+        "activeHazardCount": {
+          "type": "integer",
+          "description": "Total active hazards"
+        },
+        "monsoonSim": {
+          "type": "boolean"
+        },
+        "peakSim": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "avgRiskScore",
+        "criticalCount",
+        "activeHazardCount",
+        "monsoonSim",
+        "peakSim",
+        "notes",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated operator profile document keyed by UID."
+    },
+    "/snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/CorridorSnapshot" },
+      "description": "Saved corridor risk snapshots scoped by ownerId."
+    }
+  }
+}
